@@ -1,6 +1,6 @@
 import { BenchIcon } from "./components/bench/BenchIcon";
 import { setConfiguredTimeZone } from "./shared/timeZone";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { lazy, Suspense, useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useBenchLabels } from "./components/shell/useBenchLabels";
 import { useSnapshot } from "./hooks/useSnapshot";
@@ -15,25 +15,14 @@ import { MobileTabBar } from "./components/shell/MobileTabBar";
 import { InstallPrompt } from "./components/shell/InstallPrompt";
 import { CommandPalette, type PaletteCommand } from "./components/shell/CommandPalette";
 import { openShowcase, showcaseTarget } from "./components/shell/sparkSummary";
-import { AddSparkDialog } from "./components/AddSparkDialog";
-import { EditSparkDialog } from "./components/EditSparkDialog";
-import { SparkPage } from "./components/SparkPage/SparkPage";
-import { HermesUpdateDialog } from "./components/SparkPage/HermesUpdateDialog";
-import { LlmServersPage } from "./components/LlmServersPage/LlmServersPage";
-import { LlmServerDetailPage } from "./components/LlmServersPage/LlmServerDetailPage";
 import {
   UpdateAvailableDialog,
   readDismissedVersion,
   rememberDismissedVersion,
   shouldOfferUpdate,
 } from "./components/UpdateAvailableDialog";
-import { OverviewPage } from "./components/OverviewPage/OverviewPage";
-import { ShowcasePage } from "./components/ShowcasePage/ShowcasePage";
-import { ShowcaseView } from "./components/ShowcasePage/ShowcaseView";
-import { KioskPage } from "./components/KioskPage/KioskPage";
+import { HermesUpdateDialog } from "./components/SparkPage/HermesUpdateDialog";
 import { ThemeSwitch } from "./components/ThemeSwitch";
-import { SettingsDialog } from "./components/SettingsDialog";
-import { HarnessWizard } from "./components/HarnessWizard";
 import {
   GearIcon,
   GridIcon,
@@ -77,15 +66,6 @@ import {
   isPageId,
   isStaleSparkId,
 } from "./constants";
-import { TokensPage } from "./components/TokensPage/TokensPage";
-import { CostPage } from "./components/CostPage/CostPage";
-import { ApiKeysPage } from "./components/ApiKeysPage/ApiKeysPage";
-import { TrainingPage } from "./components/TrainingPage/TrainingPage";
-import { EnergyPage } from "./components/EnergyPage/EnergyPage";
-import { TempsPage } from "./components/TempsPage/TempsPage";
-import { ActivityPage } from "./components/ActivityPage/ActivityPage";
-import { StoragePage } from "./components/StoragePage/StoragePage";
-import { BenchPage } from "./components/bench/BenchPage";
 import { BENCH_SPARK_KEY, NAV_BENCH_TYPES } from "./components/bench/benchCatalog";
 import type { AuthMode, Settings, SparkSnapshot } from "./api/types";
 import { AccessTokenPrompt } from "./components/AccessTokenDialog";
@@ -93,6 +73,78 @@ import { onTokenChange } from "./api/authToken";
 import { isWorkerSpark } from "./api/sparkRole";
 import { mergeTabOrderKeepingHidden } from "./api/tabOrder";
 import { clearSettingsHash, useSettingsHash } from "./hooks/settingsLink";
+
+/* Route-level code splitting: keep the shell small; load pages on demand. */
+const OverviewPage = lazy(() =>
+  import("./components/OverviewPage/OverviewPage").then((m) => ({ default: m.OverviewPage }))
+);
+const SparkPage = lazy(() =>
+  import("./components/SparkPage/SparkPage").then((m) => ({ default: m.SparkPage }))
+);
+const TokensPage = lazy(() =>
+  import("./components/TokensPage/TokensPage").then((m) => ({ default: m.TokensPage }))
+);
+const CostPage = lazy(() =>
+  import("./components/CostPage/CostPage").then((m) => ({ default: m.CostPage }))
+);
+const ApiKeysPage = lazy(() =>
+  import("./components/ApiKeysPage/ApiKeysPage").then((m) => ({ default: m.ApiKeysPage }))
+);
+const TrainingPage = lazy(() =>
+  import("./components/TrainingPage/TrainingPage").then((m) => ({ default: m.TrainingPage }))
+);
+const EnergyPage = lazy(() =>
+  import("./components/EnergyPage/EnergyPage").then((m) => ({ default: m.EnergyPage }))
+);
+const TempsPage = lazy(() =>
+  import("./components/TempsPage/TempsPage").then((m) => ({ default: m.TempsPage }))
+);
+const ActivityPage = lazy(() =>
+  import("./components/ActivityPage/ActivityPage").then((m) => ({ default: m.ActivityPage }))
+);
+const StoragePage = lazy(() =>
+  import("./components/StoragePage/StoragePage").then((m) => ({ default: m.StoragePage }))
+);
+const BenchPage = lazy(() =>
+  import("./components/bench/BenchPage").then((m) => ({ default: m.BenchPage }))
+);
+const ShowcaseView = lazy(() =>
+  import("./components/ShowcasePage/ShowcaseView").then((m) => ({ default: m.ShowcaseView }))
+);
+const ShowcasePage = lazy(() =>
+  import("./components/ShowcasePage/ShowcasePage").then((m) => ({ default: m.ShowcasePage }))
+);
+const KioskPage = lazy(() =>
+  import("./components/KioskPage/KioskPage").then((m) => ({ default: m.KioskPage }))
+);
+const LlmServersPage = lazy(() =>
+  import("./components/LlmServersPage/LlmServersPage").then((m) => ({ default: m.LlmServersPage }))
+);
+const LlmServerDetailPage = lazy(() =>
+  import("./components/LlmServersPage/LlmServerDetailPage").then((m) => ({
+    default: m.LlmServerDetailPage,
+  }))
+);
+const AddSparkDialog = lazy(() =>
+  import("./components/AddSparkDialog").then((m) => ({ default: m.AddSparkDialog }))
+);
+const EditSparkDialog = lazy(() =>
+  import("./components/EditSparkDialog").then((m) => ({ default: m.EditSparkDialog }))
+);
+const SettingsDialog = lazy(() =>
+  import("./components/SettingsDialog").then((m) => ({ default: m.SettingsDialog }))
+);
+const HarnessWizard = lazy(() =>
+  import("./components/HarnessWizard").then((m) => ({ default: m.HarnessWizard }))
+);
+
+function RouteFallback() {
+  return <div className="panel mx-auto mt-16 max-w-md p-8 text-center text-sm text-muted" aria-busy="true" />;
+}
+
+function LazyRoute({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
 
 function placeholderSnapshot(
   id: string,
@@ -671,90 +723,92 @@ function DashboardApp() {
             />
             <ErrorBanner message={actionErrorMessage} onDismiss={() => setActionError(null)} />
             <main key={chartTimeZone} className={telemetryStale || !connected ? "telemetry-stale" : undefined}>
-              {activeId === TOKENS_ID ? (
-                <TokensPage sparks={displaySparks} onSelectSpark={navigate} />
-              ) : activeId === LLM_SERVERS_ID ? (
-                <LlmServersPage
-                  sparks={displaySparks}
-                  onSelectSpark={(id) => navigate(llmServerId(id))}
-                />
-              ) : llmServerIdOf(activeId) ? (
-                <LlmServerDetailPage
-                  sparkId={llmServerIdOf(activeId)!}
-                  sparks={displaySparks}
-                  onBack={() => navigate(LLM_SERVERS_ID)}
-                  onSelectSpark={navigate}
-                />
-              ) : activeId === COST_ID ? (
-                <CostPage />
-              ) : activeId === API_KEYS_ID ? (
-                apiKeysEnabled ? <ApiKeysPage /> : null
-              ) : activeId === TRAINING_ID ? (
-                trainingEnabled ? <TrainingPage /> : null
-              ) : activeId === ENERGY_ID ? (
-                <EnergyPage sparks={displaySparks} settings={settings} onSelectSpark={navigate} />
-              ) : activeId === TEMPS_ID ? (
-                <TempsPage sparks={displaySparks} onSelectSpark={navigate} />
-              ) : activeId === ACTIVITY_ID ? (
-                <ActivityPage sparks={displaySparks} onSelectSpark={navigate} />
-              ) : activeId === STORAGE_ID ? (
-                <StoragePage sparks={displaySparks} />
-              ) : activeId === SHOWCASE_ID ? (
-                <ShowcaseView sparks={displaySparks} />
-              ) : benchType ? (
-                <BenchPage type={benchType} sparks={displaySparks} benchShareImage={settings?.benchShareImage ?? false} />
-              ) : isOverview ? (
-                <OverviewPage
-                  sparks={displaySparks}
-                  hideOffline={settings?.autoHideOffline ?? false}
-                  hideWorkers={hideWorkers}
-                  showFleetEnergy={settings?.showFleetEnergy ?? true}
-                  showInferenceActivity={settings?.inferenceActivityEnabled === true}
-                  showFleetExceptions={settings?.showFleetExceptions ?? false}
-                  alertsEnabled={settings?.alertsEnabled ?? false}
-                  serverAlerts={serverAlerts}
-                  showOverviewSearch={settings?.showOverviewSearch ?? false}
-                  showLlmTokenTotals={settings?.showLlmTokenTotals ?? true}
-                  showActivityFeed={settings?.showActivityFeed ?? true}
-                  kpis={{
-                    decode: settings?.showKpiDecode ?? true,
-                    power: settings?.showKpiPower ?? true,
-                    memory: settings?.showKpiMemory ?? true,
-                    tokens: settings?.showKpiTokens ?? true,
-                  }}
-                  showVramBreakdown={settings?.showVramBreakdown ?? true}
-                  temperatureUnit={settings?.temperatureUnit ?? "celsius"}
-                  onSelectSpark={navigate}
-                  onNavigate={navigate}
-                />
-              ) : displayActive ? (
-                <SparkPage
-                  spark={displayActive}
-                  fleet={displaySparks}
-                  showVramBreakdown={settings?.showVramBreakdown ?? true}
-                  temperatureUnit={settings?.temperatureUnit ?? "celsius"}
-                  benchShareImage={settings?.benchShareImage ?? false}
-                  metricsHistory={settings?.metricsHistory ?? false}
-                  onEdit={() => setEditId(displayActive.id)}
-                  onNavigate={navigate}
-                  onAddHarness={() => {
-                    setHarnessSparkId(displayActive.id);
-                    setShowHarness(true);
-                  }}
-                />
-              ) : !fleetLoaded || staleSpark ? null : (
-                <div className="panel mx-auto mt-16 max-w-md p-8 text-center">
-                  <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
-                    <PlusIcon className="h-5 w-5" />
+              <LazyRoute>
+                {activeId === TOKENS_ID ? (
+                  <TokensPage sparks={displaySparks} onSelectSpark={navigate} />
+                ) : activeId === LLM_SERVERS_ID ? (
+                  <LlmServersPage
+                    sparks={displaySparks}
+                    onSelectSpark={(id) => navigate(llmServerId(id))}
+                  />
+                ) : llmServerIdOf(activeId) ? (
+                  <LlmServerDetailPage
+                    sparkId={llmServerIdOf(activeId)!}
+                    sparks={displaySparks}
+                    onBack={() => navigate(LLM_SERVERS_ID)}
+                    onSelectSpark={navigate}
+                  />
+                ) : activeId === COST_ID ? (
+                  <CostPage />
+                ) : activeId === API_KEYS_ID ? (
+                  apiKeysEnabled ? <ApiKeysPage /> : null
+                ) : activeId === TRAINING_ID ? (
+                  trainingEnabled ? <TrainingPage /> : null
+                ) : activeId === ENERGY_ID ? (
+                  <EnergyPage sparks={displaySparks} settings={settings} onSelectSpark={navigate} />
+                ) : activeId === TEMPS_ID ? (
+                  <TempsPage sparks={displaySparks} onSelectSpark={navigate} />
+                ) : activeId === ACTIVITY_ID ? (
+                  <ActivityPage sparks={displaySparks} onSelectSpark={navigate} />
+                ) : activeId === STORAGE_ID ? (
+                  <StoragePage sparks={displaySparks} />
+                ) : activeId === SHOWCASE_ID ? (
+                  <ShowcaseView sparks={displaySparks} />
+                ) : benchType ? (
+                  <BenchPage type={benchType} sparks={displaySparks} benchShareImage={settings?.benchShareImage ?? false} />
+                ) : isOverview ? (
+                  <OverviewPage
+                    sparks={displaySparks}
+                    hideOffline={settings?.autoHideOffline ?? false}
+                    hideWorkers={hideWorkers}
+                    showFleetEnergy={settings?.showFleetEnergy ?? true}
+                    showInferenceActivity={settings?.inferenceActivityEnabled === true}
+                    showFleetExceptions={settings?.showFleetExceptions ?? false}
+                    alertsEnabled={settings?.alertsEnabled ?? false}
+                    serverAlerts={serverAlerts}
+                    showOverviewSearch={settings?.showOverviewSearch ?? false}
+                    showLlmTokenTotals={settings?.showLlmTokenTotals ?? true}
+                    showActivityFeed={settings?.showActivityFeed ?? true}
+                    kpis={{
+                      decode: settings?.showKpiDecode ?? true,
+                      power: settings?.showKpiPower ?? true,
+                      memory: settings?.showKpiMemory ?? true,
+                      tokens: settings?.showKpiTokens ?? true,
+                    }}
+                    showVramBreakdown={settings?.showVramBreakdown ?? true}
+                    temperatureUnit={settings?.temperatureUnit ?? "celsius"}
+                    onSelectSpark={navigate}
+                    onNavigate={navigate}
+                  />
+                ) : displayActive ? (
+                  <SparkPage
+                    spark={displayActive}
+                    fleet={displaySparks}
+                    showVramBreakdown={settings?.showVramBreakdown ?? true}
+                    temperatureUnit={settings?.temperatureUnit ?? "celsius"}
+                    benchShareImage={settings?.benchShareImage ?? false}
+                    metricsHistory={settings?.metricsHistory ?? false}
+                    onEdit={() => setEditId(displayActive.id)}
+                    onNavigate={navigate}
+                    onAddHarness={() => {
+                      setHarnessSparkId(displayActive.id);
+                      setShowHarness(true);
+                    }}
+                  />
+                ) : !fleetLoaded || staleSpark ? null : (
+                  <div className="panel mx-auto mt-16 max-w-md p-8 text-center">
+                    <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+                      <PlusIcon className="h-5 w-5" />
+                    </div>
+                    <h2 className="text-sm font-semibold text-text-strong">{t("app.emptyTitle")}</h2>
+                    <p className="mt-1 text-xs text-muted">{t("app.emptyDescription")}</p>
+                    <button type="button" className="btn btn--primary mt-4" onClick={() => setShowAdd(true)}>
+                      <PlusIcon className="h-3.5 w-3.5" />
+                      {t("app.addSpark")}
+                    </button>
                   </div>
-                  <h2 className="text-sm font-semibold text-text-strong">{t("app.emptyTitle")}</h2>
-                  <p className="mt-1 text-xs text-muted">{t("app.emptyDescription")}</p>
-                  <button type="button" className="btn btn--primary mt-4" onClick={() => setShowAdd(true)}>
-                    <PlusIcon className="h-3.5 w-3.5" />
-                    {t("app.addSpark")}
-                  </button>
-                </div>
-              )}
+                )}
+              </LazyRoute>
             </main>
           </div>
         </div>
@@ -772,51 +826,53 @@ function DashboardApp() {
       <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} commands={paletteCommands} />
       <HermesUpdateDialog />
       <UpdateAvailableDialog status={updateStatus} open={showUpdate} onClose={closeUpdate} />
-      <AddSparkDialog
-        open={showAdd}
-        onClose={() => setShowAdd(false)}
-        onAdded={() => {
-          void refreshFromApi();
-        }}
-        defaultLlmPort={settings?.defaultLlmPort ?? 8888}
-      />
-      <EditSparkDialog
-        open={editId != null}
-        sparkId={editId}
-        onClose={() => setEditId(null)}
-        onSaved={() => {
-          void refreshFromApi();
-        }}
-        onDeleted={(id) => {
-          if (activeId === id) {
-            const next = displaySparks.find((s) => s.id !== id);
-            navigate(next?.id ?? OVERVIEW_ID);
-          }
-          void refreshFromApi();
-        }}
-      />
-      <SettingsDialog
-        open={showSettings}
-        section={settingsSection}
-        onClose={closeSettings}
-        onSaved={handleSettingsSaved}
-        serverVersion={serverVersion}
-        onOpenHarness={() => {
-          closeSettings();
-          setHarnessSparkId(displayActive?.id);
-          setShowHarness(true);
-        }}
-      />
-      <HarnessWizard
-        open={showHarness}
-        onClose={() => setShowHarness(false)}
-        sparkId={harnessSparkId}
-        sparks={displaySparks.map((spark) => ({
-          id: spark.id,
-          name: spark.name,
-          llmPorts: spark.llmPorts?.length ? spark.llmPorts : [spark.llmPort],
-        }))}
-      />
+      <LazyRoute>
+        <AddSparkDialog
+          open={showAdd}
+          onClose={() => setShowAdd(false)}
+          onAdded={() => {
+            void refreshFromApi();
+          }}
+          defaultLlmPort={settings?.defaultLlmPort ?? 8888}
+        />
+        <EditSparkDialog
+          open={editId != null}
+          sparkId={editId}
+          onClose={() => setEditId(null)}
+          onSaved={() => {
+            void refreshFromApi();
+          }}
+          onDeleted={(id) => {
+            if (activeId === id) {
+              const next = displaySparks.find((s) => s.id !== id);
+              navigate(next?.id ?? OVERVIEW_ID);
+            }
+            void refreshFromApi();
+          }}
+        />
+        <SettingsDialog
+          open={showSettings}
+          section={settingsSection}
+          onClose={closeSettings}
+          onSaved={handleSettingsSaved}
+          serverVersion={serverVersion}
+          onOpenHarness={() => {
+            closeSettings();
+            setHarnessSparkId(displayActive?.id);
+            setShowHarness(true);
+          }}
+        />
+        <HarnessWizard
+          open={showHarness}
+          onClose={() => setShowHarness(false)}
+          sparkId={harnessSparkId}
+          sparks={displaySparks.map((spark) => ({
+            id: spark.id,
+            name: spark.name,
+            llmPorts: spark.llmPorts?.length ? spark.llmPorts : [spark.llmPort],
+          }))}
+        />
+      </LazyRoute>
     </div>
   );
 }
@@ -827,9 +883,13 @@ function App() {
   return (
     <>
       {route.mode === "showcase" && route.showcaseSparkId ? (
-        <ShowcasePage sparkId={route.showcaseSparkId} />
+        <LazyRoute>
+          <ShowcasePage sparkId={route.showcaseSparkId} />
+        </LazyRoute>
       ) : route.mode === "kiosk" ? (
-        <KioskPage />
+        <LazyRoute>
+          <KioskPage />
+        </LazyRoute>
       ) : (
         <DashboardApp />
       )}

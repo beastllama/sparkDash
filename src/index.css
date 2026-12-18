@@ -16,7 +16,8 @@
   --color-text-strong: #000000;
   --color-muted: #5a6370;
   --color-muted-strong: #3b424d;
-  --color-faint: #8b93a0;
+  /* ≥4.5:1 on white / elevated light surfaces (WCAG AA for metadata text). */
+  --color-faint: #5c6470;
   --color-accent: #e8a21c;
   --color-accent-hover: #d4920e;
   --color-accent-soft: rgba(232, 162, 28, 0.16);
@@ -74,7 +75,8 @@
   --color-text-strong: #ffffff;
   --color-muted: #8a919c;
   --color-muted-strong: #b3b9c2;
-  --color-faint: #5b626d;
+  /* ≥4.5:1 on dark card/surface backgrounds (was #5b626d ≈2.97:1). */
+  --color-faint: #858585;
   --color-accent: #f0b03a;
   --color-accent-hover: #f6c05a;
   --color-accent-soft: rgba(240, 176, 58, 0.14);
@@ -130,7 +132,8 @@
   --color-text-strong: #000000;
   --color-muted: #5c6470;
   --color-muted-strong: #3c424c;
-  --color-faint: #8e95a1;
+  /* ≥4.5:1 on white theme surfaces. */
+  --color-faint: #5c6470;
   --color-accent: #e8a21c;
   --color-accent-hover: #d4920e;
   --color-accent-soft: rgba(232, 162, 28, 0.15);
@@ -186,7 +189,8 @@
   --color-text-strong: #ffffff;
   --color-muted: #858c97;
   --color-muted-strong: #b3b9c2;
-  --color-faint: #555b65;
+  /* ≥4.5:1 on OLED surfaces (was #555b65 ≈2.86:1). */
+  --color-faint: #858585;
   --color-accent: #f0b03a;
   --color-accent-hover: #f6c05a;
   --color-accent-soft: rgba(240, 176, 58, 0.14);
@@ -320,7 +324,7 @@ html {
 
 body {
   margin: 0;
-  font-family: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Geist Variable", "Geist Fallback", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--body-gradient);
   background-attachment: fixed;
   color: var(--color-text);
@@ -359,7 +363,7 @@ input:disabled {
 /* ─── Mono-spaced tabular numbers for metrics ──────────── */
 .font-tabular {
   font-variant-numeric: tabular-nums;
-  font-family: "Geist Mono Variable", "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Geist Mono Variable", "Geist Mono Fallback", "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
 }
 
 /* Dynamic metric bars — width via --bar-pct only */
@@ -613,11 +617,33 @@ input[type="checkbox"] {
   border: 1px solid var(--color-border);
   background-color: var(--color-card-glass);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  /* Avoid animating border-color (non-composited); hover uses ::before opacity. */
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
   text-align: left;
   width: 100%;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+/* GPU-composited hover border: opacity on a pseudo, not border-color. */
+.overview-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid var(--color-border-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  z-index: 1;
+}
+.overview-card:hover::before {
+  opacity: 1;
+}
+/* Semantic borders (hot / health) stay on the real border; suppress the hover ring. */
+.overview-card.is-hot::before,
+.overview-card.is-health-warn::before,
+.overview-card.is-health-critical::before {
+  opacity: 0;
 }
 @supports not ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
   .overview-card {
@@ -626,7 +652,6 @@ input[type="checkbox"] {
 }
 .overview-card:hover {
   box-shadow: var(--shadow-card-hover);
-  border-color: var(--color-border-strong);
   transform: translateY(-1px);
 }
 
@@ -863,8 +888,11 @@ html {
   transform: scale(0.97);
 }
 .overview-card.is-link {
-  transition: border-color 0.2s ease, box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+  transition: box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.overview-card.is-link::before {
+  transition: opacity 0.2s ease;
 }
 .overview-card.is-link:hover {
   transform: translateY(-2px);
