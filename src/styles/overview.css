@@ -276,7 +276,8 @@
   gap: 12px;
   min-width: 0;
   padding: 16px;
-  transition: border-color 0.2s ease, box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+  /* border-color changes (hot/health) apply instantly; hover ring is ::before opacity. */
+  transition: box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ov .ov-sc {
@@ -307,7 +308,8 @@
 }
 .ov .ov-sc :is(button, a, input, select):not(.ov-sc__link) {
   position: relative;
-  z-index: 1;
+  /* Above the composited hover-border ::before on .overview-card. */
+  z-index: 2;
 }
 .ov .ov-sc.is-off {
   opacity: 0.62;

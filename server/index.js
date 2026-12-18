@@ -26,6 +26,7 @@ import {
   validatePrefillBudget,
 } from "./validate.js";
 import { authStatus, authorizeUpgrade, createAuthMiddleware, createHostGuardMiddleware, isLoopbackBind, setTailscaleName } from "./auth.js";
+import { securityHeadersMiddleware } from "./securityHeaders.js";
 import { inspectHealth } from "./health.js";
 import { getSettings, updateSettings, loadSettings } from "./settings.js";
 import { MqttPublisher } from "./mqtt/MqttPublisher.js";
@@ -563,6 +564,8 @@ const app = express();
 const server = createServer(app);
 
 app.use(express.json());
+// CSP and related hardening headers on every response (API, static, SPA).
+app.use(securityHeadersMiddleware);
 // Shallow compatibility metadata for top-level JSON responses only. Nested
 // result/archive/diagnostic objects are intentionally never traversed.
 app.use((req, res, next) => {

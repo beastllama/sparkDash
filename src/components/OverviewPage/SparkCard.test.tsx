@@ -178,6 +178,13 @@ describe("SparkCard", () => {
     expect(onSelect).toHaveBeenCalledWith("a");
   });
 
+  it("exposes the status dot as an image with an accessible name", () => {
+    const { container } = render(<SparkCard spark={makeSpark("a")} temperatureUnit="celsius" />);
+    const dot = container.querySelector<HTMLElement>("i.sdot")!;
+    expect(dot.getAttribute("role")).toBe("img");
+    expect(dot.getAttribute("aria-label")).toBeTruthy();
+  });
+
   it("carries the address in the name's tooltip, so a narrow header can drop the IP text", () => {
     const spark = { ...makeSpark("a"), lanIp: "10.0.0.12" } as SparkSnapshot;
     const { container } = render(<SparkCard spark={spark} temperatureUnit="celsius" onSelect={() => {}} />);
