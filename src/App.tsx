@@ -146,6 +146,11 @@ function LazyRoute({ children }: { children: ReactNode }) {
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
 
+/** Dialogs must not share the page fallback: an empty panel would flash on the dashboard. */
+function LazyDialog({ children }: { children: ReactNode }) {
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
+
 function placeholderSnapshot(
   id: string,
   name: string,
@@ -255,6 +260,13 @@ function DashboardApp() {
   const [showAdd, setShowAdd] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  // Mount each lazy dialog after it is first requested, then keep it so close
+  // animations and drafts survive. Rendering them closed on the first paint
+  // would still download every dialog chunk.
+  const [addDialogReady, setAddDialogReady] = useState(false);
+  const [editDialogReady, setEditDialogReady] = useState(false);
+  const [settingsDialogReady, setSettingsDialogReady] = useState(false);
+  const [harnessWizardReady, setHarnessWizardReady] = useState(false);
   // A "#settings/<section>" link (e.g. the Energy page's price hint) opens Settings at that section.
   const [settingsSection, setSettingsSection] = useState<string | null>(null);
   const openSettingsAt = useCallback((section: string | null) => {
@@ -269,6 +281,18 @@ function DashboardApp() {
   }, []);
   const [showHarness, setShowHarness] = useState(false);
   const [harnessSparkId, setHarnessSparkId] = useState<string | undefined>();
+  useEffect(() => {
+    if (showAdd) setAddDialogReady(true);
+  }, [showAdd]);
+  useEffect(() => {
+    if (editId != null) setEditDialogReady(true);
+  }, [editId]);
+  useEffect(() => {
+    if (showSettings) setSettingsDialogReady(true);
+  }, [showSettings]);
+  useEffect(() => {
+    if (showHarness) setHarnessWizardReady(true);
+  }, [showHarness]);
   // Desktop sidebar can be hidden to give the page the full width; remembered per browser.
   const [sideHidden, setSideHidden] = useState(() => {
     try {
@@ -826,53 +850,67 @@ function DashboardApp() {
       <CommandPalette open={showPalette} onClose={() => setShowPalette(false)} commands={paletteCommands} />
       <HermesUpdateDialog />
       <UpdateAvailableDialog status={updateStatus} open={showUpdate} onClose={closeUpdate} />
-      <LazyRoute>
-        <AddSparkDialog
-          open={showAdd}
-          onClose={() => setShowAdd(false)}
-          onAdded={() => {
-            void refreshFromApi();
-          }}
-          defaultLlmPort={settings?.defaultLlmPort ?? 8888}
-        />
-        <EditSparkDialog
-          open={editId != null}
-          sparkId={editId}
-          onClose={() => setEditId(null)}
-          onSaved={() => {
-            void refreshFromApi();
-          }}
-          onDeleted={(id) => {
-            if (activeId === id) {
-              const next = displaySparks.find((s) => s.id !== id);
-              navigate(next?.id ?? OVERVIEW_ID);
-            }
-            void refreshFromApi();
-          }}
-        />
-        <SettingsDialog
-          open={showSettings}
-          section={settingsSection}
-          onClose={closeSettings}
-          onSaved={handleSettingsSaved}
-          serverVersion={serverVersion}
-          onOpenHarness={() => {
-            closeSettings();
-            setHarnessSparkId(displayActive?.id);
-            setShowHarness(true);
-          }}
-        />
-        <HarnessWizard
-          open={showHarness}
-          onClose={() => setShowHarness(false)}
-          sparkId={harnessSparkId}
-          sparks={displaySparks.map((spark) => ({
-            id: spark.id,
-            name: spark.name,
-            llmPorts: spark.llmPorts?.length ? spark.llmPorts : [spark.llmPort],
-          }))}
-        />
-      </LazyRoute>
+      {(addDialogReady || showAdd) && (
+        <LazyDialog>
+          <AddSparkDialog
+            open={showAdd}
+            onClose={() => setShowAdd(false)}
+            onAdded={() => {
+              void refreshFromApi();
+            }}
+            defaultLlmPort={settings?.defaultLlmPort ?? 8888}
+          />
+        </LazyDialog>
+      )}
+      {(editDialogReady || editId != null) && (
+        <LazyDialog>
+          <EditSparkDialog
+            open={editId != null}
+            sparkId={editId}
+            onClose={() => setEditId(null)}
+            onSaved={() => {
+              void refreshFromApi();
+            }}
+            onDeleted={(id) => {
+              if (activeId === id) {
+                const next = displaySparks.find((s) => s.id !== id);
+                navigate(next?.id ?? OVERVIEW_ID);
+              }
+              void refreshFromApi();
+            }}
+          />
+        </LazyDialog>
+      )}
+      {(settingsDialogReady || showSettings) && (
+        <LazyDialog>
+          <SettingsDialog
+            open={showSettings}
+            section={settingsSection}
+            onClose={closeSettings}
+            onSaved={handleSettingsSaved}
+            serverVersion={serverVersion}
+            onOpenHarness={() => {
+              closeSettings();
+              setHarnessSparkId(displayActive?.id);
+              setShowHarness(true);
+            }}
+          />
+        </LazyDialog>
+      )}
+      {(harnessWizardReady || showHarness) && (
+        <LazyDialog>
+          <HarnessWizard
+            open={showHarness}
+            onClose={() => setShowHarness(false)}
+            sparkId={harnessSparkId}
+            sparks={displaySparks.map((spark) => ({
+              id: spark.id,
+              name: spark.name,
+              llmPorts: spark.llmPorts?.length ? spark.llmPorts : [spark.llmPort],
+            }))}
+          />
+        </LazyDialog>
+      )}
     </div>
   );
 }
