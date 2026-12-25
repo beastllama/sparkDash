@@ -20,6 +20,13 @@ describe("SparkHeader back link", () => {
     expect(container.querySelector("button.sp-back")).toBeNull();
   });
 
+  it("exposes the status indicator as an image with an accessible name", () => {
+    const { container } = render(<SparkHeader spark={makeSpark()} />);
+    const dot = container.querySelector<HTMLElement>(".sdot")!;
+    expect(dot.getAttribute("role")).toBe("img");
+    expect(dot.getAttribute("aria-label")).toBeTruthy();
+  });
+
   it("shows hardware.osVersion in the header meta for NAS units", () => {
     const spark = makeSpark("ds423");
     spark.kind = "nas";

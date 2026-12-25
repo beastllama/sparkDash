@@ -29,5 +29,26 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        // Keep React / i18n in stable vendor chunks; route modules stay lazy via React.lazy.
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-vendor",
+              test: /node_modules[\\/](react|react-dom|scheduler)([\\/]|$)/,
+            },
+            {
+              name: "i18n-vendor",
+              test: /node_modules[\\/](i18next|react-i18next)([\\/]|$)/,
+            },
+            {
+              name: "dnd-vendor",
+              test: /node_modules[\\/]@dnd-kit([\\/]|$)/,
+            },
+          ],
+        },
+      },
+    },
   },
 });

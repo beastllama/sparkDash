@@ -66,6 +66,8 @@ export function SparkHeader({ spark, onEdit, onNavigate }: SparkHeaderProps) {
         <div className="sp-header__title">
           <span
             className={`sdot ${online ? "" : "sdot--bad"}`}
+            role="img"
+            aria-label={online ? t("header.online") : spark.offlineReason ? t("header.offlineReason", { reason: spark.offlineReason }) : t("header.offline")}
             title={online ? t("header.online") : spark.offlineReason ? t("header.offlineReason", { reason: spark.offlineReason }) : t("header.offline")}
           />
           <h2>{spark.name}</h2>
